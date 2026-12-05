@@ -1184,12 +1184,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #111;
 <div class="container">
     <div class="header">
         <div class="brand">SeptaCloud Gateway : Dokumentasi</div>
-        <div class="nav-links">
-            <a href="/admin/logs">Log Transaksi</a>
-            <a href="/admin/login">Remote Login</a>
-            <a href="/">Home</a>
-            <button type="button" id="logoutBtn" class="hidden" onclick="logout()">Keluar</button>
-        </div>
     </div>
 
     <div id="authView" class="auth-box hidden">
@@ -1385,7 +1379,6 @@ async function loadDocs() {
         }
 
         document.getElementById('docView').classList.remove('hidden');
-        document.getElementById('logoutBtn').classList.remove('hidden');
     } catch (e) {
         document.getElementById('loadingView').classList.add('hidden');
         document.getElementById('authView').classList.remove('hidden');
