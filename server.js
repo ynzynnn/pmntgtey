@@ -548,8 +548,9 @@ input:focus{border-color:#111}
     </div>
 
     <div class="msg" id="alertMsg"></div>
-    <div style="margin-top:16px;border-top:1px solid #eee;padding-top:12px;text-align:center">
+    <div style="margin-top:16px;border-top:1px solid #eee;padding-top:12px;text-align:center;display:flex;justify-content:center;gap:14px;flex-wrap:wrap">
         <a href="/admin/logs" style="font-size:12px;color:#333;text-decoration:none;font-weight:600">📊 Buka Log Pembayaran & QRIS &rarr;</a>
+        <a href="/admin/docs" style="font-size:12px;color:#333;text-decoration:none;font-weight:600">📖 Dokumentasi API &rarr;</a>
     </div>
 </div>
 
@@ -856,6 +857,7 @@ tr:hover td{background:#fafafa}
         <div class="brand">⚡ SeptaCloud Gateway — Log Transaksi</div>
         <div class="nav-links">
             <a href="/admin/login">📱 Remote GoBiz Login</a>
+            <a href="/admin/docs">📖 Docs</a>
             <a href="/">🏠 Home</a>
             <a href="#" onclick="logout()">Keluar</a>
         </div>
@@ -1099,6 +1101,299 @@ if (saved) {
 } else {
     document.getElementById('authView').classList.remove('hidden');
 }
+</script>
+</body>
+</html>`);
+});
+
+// 3. API & Web Dokumentasi Internal (Polosan, Privat untuk Admin)
+app.get('/api/admin/docs', rateLimiter('admin-docs-api', 60, 60 * 1000), (req, res) => {
+    const configuredKey = process.env.API_KEY || 'gopay_secret_api_key_123456';
+    const clientKey = req.headers['x-api-key'] || req.query.secret || req.query.api_key;
+
+    if (!clientKey || clientKey !== configuredKey) {
+        return res.status(401).json({ success: false, message: 'Admin Secret Key tidak valid atau tidak disertakan.' });
+    }
+
+    const docsPath = path.join(__dirname, 'DOCS.md');
+    if (!fs.existsSync(docsPath)) {
+        return res.status(404).json({ success: false, message: 'File DOCS.md tidak ditemukan di server.' });
+    }
+
+    try {
+        const content = fs.readFileSync(docsPath, 'utf-8');
+        res.json({ success: true, content });
+    } catch (err) {
+        res.status(500).json({ success: false, message: 'Gagal membaca dokumentasi: ' + err.message });
+    }
+});
+
+app.get('/admin/docs', (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(`<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dokumentasi API Gateway | SeptaCloud</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#222;padding:20px 16px;min-height:100vh;line-height:1.65;font-size:15px}
+.container{max-width:860px;margin:0 auto}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.brand{font-size:18px;font-weight:700;color:#111}
+.nav-links{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+.nav-links a,.nav-links button{color:#333;text-decoration:none;padding:8px 12px;background:#fff;border:1px solid #d4d4d4;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.nav-links a:hover,.nav-links button:hover{color:#111;border-color:#999;background:#fafafa}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #111;outline-offset:2px}
+.auth-box{background:#fff;border:1px solid #d4d4d4;border-radius:10px;padding:24px;text-align:center;max-width:400px;margin:40px auto}
+.auth-box h2{font-size:17px;color:#111;margin-bottom:6px}
+.auth-box p{font-size:13px;color:#555;margin-bottom:14px}
+.auth-box input{width:100%;padding:11px 12px;border:1px solid #999;border-radius:8px;font-size:14px;color:#111;margin-bottom:12px}
+.auth-box button{width:100%;padding:11px;background:#111;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.auth-box button:hover{background:#333}
+.state-msg{margin-top:12px;font-size:13px;color:#b91c1c}
+.doc-card{background:#fff;border:1px solid #d4d4d4;border-radius:10px;padding:28px 24px}
+.toc{background:#fafafa;border:1px solid #e5e5e5;border-radius:8px;padding:14px 18px;margin-bottom:24px}
+.toc-title{font-size:13px;font-weight:700;color:#111;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.03em}
+.toc ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.toc a{color:#333;text-decoration:none;font-size:14px}
+.toc a:hover{text-decoration:underline;color:#111}
+.doc-body h1{font-size:24px;font-weight:800;color:#111;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #e5e5e5}
+.doc-body h2{font-size:19px;font-weight:700;color:#111;margin:28px 0 12px;padding-bottom:6px;border-bottom:1px solid #eee}
+.doc-body h3{font-size:16px;font-weight:700;color:#111;margin:20px 0 8px}
+.doc-body h4{font-size:14.5px;font-weight:700;color:#222;margin:16px 0 6px}
+.doc-body p{margin-bottom:12px;color:#222}
+.doc-body ul,.doc-body ol{margin:0 0 14px 20px}
+.doc-body li{margin-bottom:6px;color:#222}
+.doc-body hr{border:none;border-top:1px solid #e5e5e5;margin:22px 0}
+.doc-body a{color:#111;text-decoration:underline}
+.doc-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3f4f6;color:#111;padding:2px 5px;border-radius:4px}
+.doc-body pre{background:#f8f9fa;border:1px solid #d4d4d4;border-radius:8px;padding:14px;overflow-x:auto;margin:12px 0 16px;font-size:13px;line-height:1.5}
+.doc-body pre code{background:transparent;padding:0;color:#111}
+.table-wrap{overflow-x:auto;margin:12px 0 16px;border:1px solid #e5e5e5;border-radius:8px}
+.doc-body table{width:100%;border-collapse:collapse;font-size:13.5px;text-align:left}
+.doc-body th{background:#fafafa;padding:10px 12px;font-weight:700;color:#111;border-bottom:1px solid #e5e5e5}
+.doc-body td{padding:10px 12px;border-bottom:1px solid #f0f0f0;vertical-align:top;color:#222}
+.doc-body tr:last-child td{border-bottom:none}
+.hidden{display:none}
+@media(max-width:640px){.doc-card{padding:20px 16px}.doc-body h1{font-size:20px}.doc-body h2{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="brand">SeptaCloud Gateway : Dokumentasi</div>
+        <div class="nav-links">
+            <a href="/admin/logs">Log Transaksi</a>
+            <a href="/admin/login">Remote Login</a>
+            <a href="/">Home</a>
+            <button type="button" id="logoutBtn" class="hidden" onclick="logout()">Keluar</button>
+        </div>
+    </div>
+
+    <div id="authView" class="auth-box hidden">
+        <h2>Akses Dokumentasi Privat</h2>
+        <p>Masukkan Admin Secret Key untuk membaca dokumentasi API Gateway.</p>
+        <form onsubmit="event.preventDefault(); loginWithSecret();">
+            <input type="password" id="secretInput" placeholder="Masukkan API Key / Secret" aria-label="Admin Secret Key" />
+            <button type="submit">Buka Dokumentasi</button>
+        </form>
+        <div id="authMsg" class="state-msg" role="alert"></div>
+    </div>
+
+    <div id="loadingView" class="doc-card hidden" style="text-align:center;color:#555">
+        Memuat dokumentasi...
+    </div>
+
+    <div id="docView" class="doc-card hidden">
+        <nav id="tocBox" class="toc hidden" aria-label="Daftar Isi">
+            <div class="toc-title">Daftar Isi</div>
+            <ul id="tocList"></ul>
+        </nav>
+        <article id="docBody" class="doc-body"></article>
+    </div>
+</div>
+
+<script>
+function getSavedSecret() {
+    return localStorage.getItem('gopay_admin_secret') || new URLSearchParams(window.location.search).get('secret') || '';
+}
+
+function escapeHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function formatInline(text) {
+    let s = escapeHtml(text);
+    s = s.replace(/\`([^\`]+)\`/g, '<code>$1</code>');
+    s = s.replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>');
+    s = s.replace(/\\*([^*]+)\\*/g, '<em>$1</em>');
+    s = s.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, function(_, label, href) {
+        if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('/')) {
+            return '<a href="' + href + '" target="_blank" rel="noopener">' + label + '</a>';
+        }
+        return '<code>' + label + '</code>';
+    });
+    return s;
+}
+
+function renderMarkdown(md) {
+    const lines = md.replace(/\\r\\n/g, '\\n').split('\\n');
+    let html = '';
+    let i = 0;
+    const toc = [];
+
+    while (i < lines.length) {
+        const line = lines[i];
+
+        if (line.trim().startsWith('\`\`\`')) {
+            i++;
+            let code = '';
+            while (i < lines.length && !lines[i].trim().startsWith('\`\`\`')) {
+                code += lines[i] + '\\n';
+                i++;
+            }
+            html += '<pre><code>' + escapeHtml(code.replace(/\\n$/, '')) + '</code></pre>';
+            i++;
+            continue;
+        }
+
+        if (/^---+$/.test(line.trim())) {
+            html += '<hr>';
+            i++;
+            continue;
+        }
+
+        const headingMatch = line.match(/^(#{1,4})\\s+(.+)$/);
+        if (headingMatch) {
+            const level = headingMatch[1].length;
+            const rawTitle = headingMatch[2].trim();
+            const id = 'sec-' + rawTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            if (level === 2) toc.push({ id, title: rawTitle });
+            html += '<h' + level + ' id="' + id + '">' + formatInline(rawTitle) + '</h' + level + '>';
+            i++;
+            continue;
+        }
+
+        if (line.trim().startsWith('|') && i + 1 < lines.length && lines[i + 1].includes('---')) {
+            const headers = line.split('|').slice(1, -1).map(c => c.trim());
+            i += 2;
+            let rows = '';
+            while (i < lines.length && lines[i].trim().startsWith('|')) {
+                const cols = lines[i].split('|').slice(1, -1).map(c => c.trim());
+                rows += '<tr>' + cols.map(c => '<td>' + formatInline(c) + '</td>').join('') + '</tr>';
+                i++;
+            }
+            html += '<div class="table-wrap"><table><thead><tr>' +
+                headers.map(h => '<th>' + formatInline(h) + '</th>').join('') +
+                '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+            continue;
+        }
+
+        if (/^\\s*[*\\-]\\s+/.test(line)) {
+            html += '<ul>';
+            while (i < lines.length && /^\\s*[*\\-]\\s+/.test(lines[i])) {
+                html += '<li>' + formatInline(lines[i].replace(/^\\s*[*\\-]\\s+/, '')) + '</li>';
+                i++;
+            }
+            html += '</ul>';
+            continue;
+        }
+
+        if (/^\\s*\\d+\\.\\s+/.test(line)) {
+            html += '<ol>';
+            while (i < lines.length && /^\\s*\\d+\\.\\s+/.test(lines[i])) {
+                html += '<li>' + formatInline(lines[i].replace(/^\\s*\\d+\\.\\s+/, '')) + '</li>';
+                i++;
+            }
+            html += '</ol>';
+            continue;
+        }
+
+        if (line.trim() === '') {
+            i++;
+            continue;
+        }
+
+        let para = line;
+        i++;
+        while (i < lines.length && lines[i].trim() !== '' && !lines[i].startsWith('#') && !lines[i].trim().startsWith('\`\`\`') && !lines[i].trim().startsWith('|') && !/^\\s*([*\\-]|\\d+\\.)\\s+/.test(lines[i]) && !/^---+$/.test(lines[i].trim())) {
+            para += ' ' + lines[i].trim();
+            i++;
+        }
+        html += '<p>' + formatInline(para) + '</p>';
+    }
+
+    return { html, toc };
+}
+
+function loginWithSecret() {
+    const val = document.getElementById('secretInput').value.trim();
+    if (!val) {
+        document.getElementById('authMsg').textContent = 'Kunci akses wajib diisi.';
+        return;
+    }
+    localStorage.setItem('gopay_admin_secret', val);
+    loadDocs();
+}
+
+function logout() {
+    localStorage.removeItem('gopay_admin_secret');
+    document.getElementById('docView').classList.add('hidden');
+    document.getElementById('logoutBtn').classList.add('hidden');
+    document.getElementById('authView').classList.remove('hidden');
+    document.getElementById('authMsg').textContent = '';
+}
+
+async function loadDocs() {
+    const secret = getSavedSecret();
+    if (!secret) {
+        document.getElementById('authView').classList.remove('hidden');
+        return;
+    }
+
+    document.getElementById('authView').classList.add('hidden');
+    document.getElementById('loadingView').classList.remove('hidden');
+
+    try {
+        const res = await fetch('/api/admin/docs?secret=' + encodeURIComponent(secret));
+        const json = await res.json();
+        document.getElementById('loadingView').classList.add('hidden');
+
+        if (!json.success) {
+            document.getElementById('authView').classList.remove('hidden');
+            document.getElementById('authMsg').textContent = json.message || 'Secret Key salah.';
+            return;
+        }
+
+        const rendered = renderMarkdown(json.content || '');
+        document.getElementById('docBody').innerHTML = rendered.html;
+
+        const tocList = document.getElementById('tocList');
+        tocList.innerHTML = '';
+        if (rendered.toc.length > 0) {
+            rendered.toc.forEach(item => {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = '#' + item.id;
+                a.textContent = item.title;
+                li.appendChild(a);
+                tocList.appendChild(li);
+            });
+            document.getElementById('tocBox').classList.remove('hidden');
+        }
+
+        document.getElementById('docView').classList.remove('hidden');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+    } catch (e) {
+        document.getElementById('loadingView').classList.add('hidden');
+        document.getElementById('authView').classList.remove('hidden');
+        document.getElementById('authMsg').textContent = 'Gagal memuat dokumentasi dari server.';
+    }
+}
+
+loadDocs();
 </script>
 </body>
 </html>`);
