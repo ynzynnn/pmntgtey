@@ -955,7 +955,7 @@ let currentTab = 'payments';
 let pollInterval = null;
 
 function getSavedSecret() {
-    return localStorage.getItem('gopay_admin_secret') || new URLSearchParams(window.location.search).get('secret') || '';
+    return localStorage.getItem('gopay_docs_secret') || new URLSearchParams(window.location.search).get('secret') || '';
 }
 
 function formatRupiah(num) {
@@ -1108,11 +1108,11 @@ if (saved) {
 
 // 3. API & Web Dokumentasi Internal (Polosan, Privat untuk Admin)
 app.get('/api/admin/docs', rateLimiter('admin-docs-api', 60, 60 * 1000), (req, res) => {
-    const configuredKey = process.env.API_KEY || 'gopay_secret_api_key_123456';
+    const configuredKey = process.env.DOCS_KEY || 'SeptaGateway1809';
     const clientKey = req.headers['x-api-key'] || req.query.secret || req.query.api_key;
 
     if (!clientKey || clientKey !== configuredKey) {
-        return res.status(401).json({ success: false, message: 'Admin Secret Key tidak valid atau tidak disertakan.' });
+        return res.status(401).json({ success: false, message: 'Kunci akses dokumentasi tidak valid atau tidak disertakan.' });
     }
 
     const docsPath = path.join(__dirname, 'DOCS.md');
@@ -1188,9 +1188,9 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #111;
 
     <div id="authView" class="auth-box hidden">
         <h2>Akses Dokumentasi Privat</h2>
-        <p>Masukkan Admin Secret Key untuk membaca dokumentasi API Gateway.</p>
+        <p>Masukkan Kunci Dokumentasi untuk membaca dokumentasi API Gateway.</p>
         <form onsubmit="event.preventDefault(); loginWithSecret();">
-            <input type="password" id="secretInput" placeholder="Masukkan API Key / Secret" aria-label="Admin Secret Key" />
+            <input type="password" id="secretInput" placeholder="Masukkan Kunci Dokumentasi" aria-label="Kunci Dokumentasi" />
             <button type="submit">Buka Dokumentasi</button>
         </form>
         <div id="authMsg" class="state-msg" role="alert"></div>
@@ -1211,7 +1211,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #111;
 
 <script>
 function getSavedSecret() {
-    return localStorage.getItem('gopay_admin_secret') || new URLSearchParams(window.location.search).get('secret') || '';
+    return localStorage.getItem('gopay_docs_secret') || new URLSearchParams(window.location.search).get('secret') || '';
 }
 
 function escapeHtml(str) {
@@ -1328,12 +1328,12 @@ function loginWithSecret() {
         document.getElementById('authMsg').textContent = 'Kunci akses wajib diisi.';
         return;
     }
-    localStorage.setItem('gopay_admin_secret', val);
+    localStorage.setItem('gopay_docs_secret', val);
     loadDocs();
 }
 
 function logout() {
-    localStorage.removeItem('gopay_admin_secret');
+    localStorage.removeItem('gopay_docs_secret');
     document.getElementById('docView').classList.add('hidden');
     document.getElementById('logoutBtn').classList.add('hidden');
     document.getElementById('authView').classList.remove('hidden');
